@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' https://*.hf.space https://huggingface.co http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#0b7a5c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="কণ্ঠ">
+  <meta name="format-detection" content="telephone=no">
+  <title>কণ্ঠ</title>
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <noscript><p class="noscript">অনুগ্রহ করে JavaScript চালু করুন।</p></noscript>
+
+  <div class="app" id="app">
+    <header class="top">
+      <div class="brand">
+        <img src="img/logo.svg" alt="" width="30" height="30">
+        <div><b>কণ্ঠ</b><small>আমার কণ্ঠে বাংলা আর মালয়</small></div>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- ============ কথা (Speak) ============ -->
+      <section class="view" id="view-speak">
+        <div class="seg lang-seg" role="tablist" aria-label="ভাষা">
+          <button type="button" role="tab" data-lang="bn" aria-selected="true"><b>বাংলা</b><small id="state-bn"></small></button>
+          <button type="button" role="tab" data-lang="ms" aria-selected="false"><b>মালয়</b><small id="state-ms"></small></button>
+        </div>
+
+        <div class="card setup-card" id="setup-card" hidden>
+          <h2 id="setup-title"></h2>
+          <ol class="steps">
+            <li>একটা ছোট লেখা পড়ে আপনার কণ্ঠ রেকর্ড করুন (প্রায় ১০ সেকেন্ড)।</li>
+            <li>যা খুশি লিখুন — চাইলে [খুশি], [দুঃখ] এর মতো আবেগ দিন।</li>
+            <li>নিজের কণ্ঠে শুনুন, সেভ বা শেয়ার করুন।</li>
+          </ol>
+          <button type="button" class="btn primary lg block" id="setup-btn"><span class="ico" data-icon="mic"></span><span>কণ্ঠ রেকর্ড করুন</span></button>
+          <button type="button" class="btn block" id="setup-borrow" hidden>বাংলা রেকর্ডিংটাই মালয়ের জন্য ব্যবহার করুন</button>
+        </div>
+
+        <div class="card composer">
+          <div class="tagbar" id="tagbar" role="toolbar" aria-label="আবেগ ও বিরতি যোগ করুন"></div>
+          <label for="text" class="visually-hidden">লেখা</label>
+          <textarea id="text" rows="7" autocomplete="off" spellcheck="false"></textarea>
+          <div class="composer-foot">
+            <span id="count" class="muted small"></span>
+            <span class="spacer"></span>
+            <button type="button" class="link-btn" id="sample-btn">উদাহরণ</button>
+            <button type="button" class="link-btn" id="clear-btn">মুছুন</button>
+          </div>
+          <div class="tag-notes" id="tag-notes" hidden></div>
+        </div>
+
+        <details class="card options" id="options">
+          <summary>গতি ও আবেগের মাত্রা</summary>
+          <div class="slider">
+            <label for="speed">কথার গতি <output id="speed-out"></output></label>
+            <input type="range" id="speed" min="0.8" max="1.2" step="0.05" value="1">
+          </div>
+          <div class="slider" id="intensity-row">
+            <label for="intensity">আবেগের জোর <output id="intensity-out"></output></label>
+            <input type="range" id="intensity" min="0.5" max="1.5" step="0.1" value="1">
+          </div>
+          <button type="button" class="link-btn" id="options-reset">আগের মতো করুন</button>
+        </details>
+
+        <button type="button" class="btn primary xl block" id="generate"><span class="ico" data-icon="sparkle"></span><span>আমার কণ্ঠে বানান</span></button>
+
+        <div class="card progress" id="progress" hidden>
+          <div class="progress-row">
+            <div class="spinner"></div>
+            <div class="progress-text" aria-live="polite"><b id="progress-title"></b><span id="progress-sub" class="muted small"></span></div>
+          </div>
+          <div class="bar"><i id="progress-bar"></i></div>
+          <div class="row"><p class="muted small grow">তৈরি হওয়ার সময় এই পেজটা খোলা রাখুন।</p><button type="button" class="btn ghost sm" id="cancel-btn">বাতিল</button></div>
+        </div>
+
+        <div class="card error-card" id="error" hidden role="alert">
+          <div class="row gap-sm"><span class="ico" data-icon="alert"></span><b id="error-title"></b></div>
+          <p id="error-text"></p>
+          <div class="row gap-sm wrap">
+            <button type="button" class="btn sm" id="error-retry"><span class="ico" data-icon="refresh"></span><span>আবার চেষ্টা করুন</span></button>
+            <button type="button" class="btn sm" id="error-token" hidden><span class="ico" data-icon="key"></span><span>ফ্রি টোকেন দিন</span></button>
+          </div>
+        </div>
+
+        <div class="card result" id="result" hidden>
+          <div class="result-head"><b id="result-title">তৈরি হয়েছে</b><span class="muted small" id="result-meta"></span></div>
+          <div id="result-player"></div>
+          <p class="muted small" id="result-note" hidden></p>
+          <div class="row gap-sm wrap">
+            <button type="button" class="btn primary" id="share-btn"><span class="ico" data-icon="share"></span><span>সেভ / শেয়ার</span></button>
+            <button type="button" class="btn" id="again-btn"><span class="ico" data-icon="refresh"></span><span>আরেকবার বানান</span></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ আমার ভয়েস (My voices) ============ -->
+      <section class="view" id="view-voices" hidden>
+        <h1>আমার ভয়েস</h1>
+        <p class="muted">সব রেকর্ডিং শুধু এই ফোনেই থাকে।</p>
+        <div id="voice-cards"></div>
+
+        <h2 class="section-title">আবেগ <span class="tag">ঐচ্ছিক</span></h2>
+        <p class="muted small">লেখার মধ্যে <b>[খুশি]</b>, <b>[দুঃখ]</b>, <b>[রাগ]</b> লিখলে সেই অংশ সেই আবেগে বলা হবে। প্রতিটা আবেগে একবার ৫–১০ সেকেন্ড নিজের কণ্ঠে রেকর্ড করলে আবেগ সবচেয়ে ভালো আসে। <b>বাংলায় রেকর্ড করলে মালয়েও কাজে লাগবে।</b></p>
+        <div class="seg small-seg" id="emo-lang" role="tablist" aria-label="আবেগের রেকর্ডিংয়ের ভাষা">
+          <button type="button" role="tab" data-emo-lang="bn" aria-selected="true">বাংলা</button>
+          <button type="button" role="tab" data-emo-lang="ms" aria-selected="false">মালয়</button>
+        </div>
+        <div class="tile-grid" id="emo-grid"></div>
+
+        <h2 class="section-title">শব্দ <span class="tag">ঐচ্ছিক</span></h2>
+        <p class="muted small"><b>[হাসি]</b> বা <b>[দীর্ঘশ্বাস]</b> লিখলে সেখানে আপনার নিজের রেকর্ড করা হাসি বা দীর্ঘশ্বাস বসবে (দুই ভাষাতেই)।</p>
+        <div class="tile-grid" id="sound-grid"></div>
+      </section>
+
+      <!-- ============ ইতিহাস (History) ============ -->
+      <section class="view" id="view-history" hidden>
+        <h1>ইতিহাস</h1>
+        <div id="history-list"></div>
+        <div class="empty" id="history-empty" hidden>
+          <span class="ico" data-icon="history"></span>
+          <p>এখনো কিছু বানানো হয়নি।</p>
+        </div>
+      </section>
+
+      <!-- ============ সেটিংস (Settings) ============ -->
+      <section class="view" id="view-settings" hidden>
+        <h1>সেটিংস</h1>
+
+        <div class="card">
+          <h2>ফ্রি সীমা</h2>
+          <p>ভয়েস বানানো হয় Hugging Face-এর ফ্রি GPU-তে। কোনো টাকা লাগে না, কিন্তু প্রতিদিন একটা ফ্রি সীমা আছে: অ্যাকাউন্ট ছাড়া দিনে মোট প্রায় ২ মিনিট GPU সময়, যা অল্প কিছু লেখার জন্য যথেষ্ট। প্রথম ব্যবহারের ২৪ ঘণ্টা পরে সীমা নিজে থেকেই আবার ভরে যায়।</p>
+          <p class="muted small">একটা ফ্রি Hugging Face অ্যাকাউন্টের টোকেন দিলে সীমা বেড়ে দিনে প্রায় ৫ মিনিট হয় (এটাও ফ্রি)। এটা ঐচ্ছিক — না দিলেও চলবে।</p>
+          <div class="field">
+            <label for="token">Hugging Face টোকেন (ঐচ্ছিক)</label>
+            <div class="row gap-sm">
+              <input id="token" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="hf_…">
+              <button type="button" class="btn sm ghost" id="token-show">দেখান</button>
+            </div>
+          </div>
+          <div class="row gap-sm wrap">
+            <button type="button" class="btn primary sm" id="token-save">সেভ করুন</button>
+            <button type="button" class="btn sm" id="token-remove">মুছে দিন</button>
+          </div>
+          <p class="small token-status" id="token-status"></p>
+          <details class="howto">
+            <summary>ফ্রি টোকেন কীভাবে পাবেন?</summary>
+            <ol>
+              <li><a href="https://huggingface.co/join" target="_blank" rel="noopener noreferrer">huggingface.co/join</a> এ গিয়ে ফ্রি অ্যাকাউন্ট খুলুন (ইমেইল দিয়ে)।</li>
+              <li><a href="https://huggingface.co/settings/tokens/new?tokenType=read" target="_blank" rel="noopener noreferrer">huggingface.co/settings/tokens</a> এ গিয়ে <b>Read</b> টোকেন বানান।</li>
+              <li>টোকেনটা (hf_ দিয়ে শুরু) কপি করে এখানে বসিয়ে সেভ করুন।</li>
+            </ol>
+          </details>
+        </div>
+
+        <div class="card" id="home-card">
+          <h2>হোম স্ক্রিনে অ্যাপের মতো রাখুন</h2>
+          <ol>
+            <li>Safari-র নিচের <b>শেয়ার</b> বোতাম <span class="ico inline" data-icon="share"></span> চাপুন।</li>
+            <li><b>Add to Home Screen</b> (হোম স্ক্রিনে যোগ করুন) বেছে নিন।</li>
+            <li>এখন থেকে হোম স্ক্রিনের “কণ্ঠ” আইকন থেকে খুলুন।</li>
+          </ol>
+          <p class="muted small">মনে রাখবেন: Safari আর হোম স্ক্রিনের অ্যাপ আলাদা জায়গায় ডেটা রাখে। তাই যেখান থেকে ব্যবহার করবেন, সেখানেই কণ্ঠ রেকর্ড করুন।</p>
+        </div>
+
+        <div class="card">
+          <h2>সার্ভারের অবস্থা</h2>
+          <ul class="server-list" id="server-list"></ul>
+          <button type="button" class="btn sm" id="server-check"><span class="ico" data-icon="refresh"></span><span>এখন পরীক্ষা করুন</span></button>
+          <details class="howto">
+            <summary>উন্নত: সার্ভারের ঠিকানা</summary>
+            <p class="muted small">শুধু তখনই বদলান যদি ফ্রি সার্ভারের ঠিকানা বদলে যায় (যেমন অন্য কারো কপি করা Space)। ঠিকানা অবশ্যই https://…hf.space হতে হবে।</p>
+            <div class="field"><label for="server-bn">বাংলা (IndicF5)</label><input id="server-bn" type="url" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+            <div class="field"><label for="server-ms">মালয় (Chatterbox)</label><input id="server-ms" type="url" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+            <div class="row gap-sm wrap">
+              <button type="button" class="btn sm primary" id="server-save">সেভ করুন</button>
+              <button type="button" class="btn sm" id="server-reset">আগের ঠিকানায় ফেরান</button>
+            </div>
+          </details>
+        </div>
+
+        <div class="card">
+          <h2>গোপনীয়তা</h2>
+          <p class="small">আপনার রেকর্ডিং, লেখা আর বানানো অডিও শুধু এই ফোনে সেভ থাকে — কোনো অ্যাকাউন্ট বা লগইন নেই। ভয়েস বানানোর সময় শুধু দরকারি রেকর্ডিং আর লেখাটা ফ্রি সার্ভারে পাঠানো হয়: বাংলার জন্য AI4Bharat-এর IndicF5, মালয়ের জন্য Resemble AI-এর Chatterbox (দুটোই Hugging Face-এ)। এগুলো সবার জন্য খোলা ডেমো সার্ভার, তাই খুব গোপন কিছু লিখবেন না।</p>
+          <p class="small">বানানো অডিও AI দিয়ে তৈরি। কাউকে ধোঁকা দিতে বা অন্যের কণ্ঠ নকল করতে ব্যবহার করবেন না।</p>
+        </div>
+
+        <div class="card">
+          <h2>ডেটা</h2>
+          <p class="small" id="storage-info"></p>
+          <div class="row gap-sm wrap">
+            <button type="button" class="btn sm" id="clear-history"><span class="ico" data-icon="trash"></span><span>ইতিহাস মুছুন</span></button>
+            <button type="button" class="btn sm danger" id="clear-all"><span class="ico" data-icon="trash"></span><span>সব মুছে ফেলুন</span></button>
+          </div>
+        </div>
+        <p class="muted small center version">কণ্ঠ ২.০ · বাংলা: IndicF5 (AI4Bharat) · মালয়: Chatterbox (Resemble AI)</p>
+      </section>
+    </main>
+
+    <nav class="tabbar" aria-label="মেনু">
+      <button type="button" data-tab="speak" class="active"><span class="ico" data-icon="speak"></span><span>কথা</span></button>
+      <button type="button" data-tab="voices"><span class="ico" data-icon="voices"></span><span>আমার ভয়েস</span></button>
+      <button type="button" data-tab="history"><span class="ico" data-icon="history"></span><span>ইতিহাস</span></button>
+      <button type="button" data-tab="settings"><span class="ico" data-icon="settings"></span><span>সেটিংস</span></button>
+    </nav>
+  </div>
+
+  <!-- ============ রেকর্ডিং শিট (Recording sheet) ============ -->
+  <div class="sheet-backdrop" id="sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div class="sheet-head">
+        <h2 id="sheet-title"></h2>
+        <button type="button" class="icon-btn" id="sheet-close" aria-label="বন্ধ করুন"><span class="ico" data-icon="close"></span></button>
+      </div>
+      <div class="sheet-body">
+        <div class="current" id="rec-current" hidden>
+          <p class="small"><b>এখনকার রেকর্ডিং</b></p>
+          <div id="rec-current-player"></div>
+          <button type="button" class="btn sm ghost danger-text" id="rec-delete"><span class="ico" data-icon="trash"></span><span>মুছে ফেলুন</span></button>
+        </div>
+
+        <div id="rec-step-read">
+          <p class="direction" id="rec-direction"></p>
+          <div class="script" id="rec-script"></div>
+          <p class="muted small" id="rec-tips">শান্ত জায়গায়, ফোনটা মুখ থেকে এক বিঘত দূরে ধরে, স্বাভাবিক গলায় পড়ুন।</p>
+          <div class="rec-area">
+            <button type="button" class="rec-btn" id="rec-start" aria-label="রেকর্ড শুরু করুন"><span class="ico" data-icon="mic"></span></button>
+            <div class="rec-live" id="rec-live" hidden>
+              <div class="meter"><i id="rec-meter"></i></div>
+              <span class="rec-time" id="rec-time">০:০০</span>
+              <button type="button" class="btn danger" id="rec-stop"><span class="ico" data-icon="stop"></span><span>থামান</span></button>
+            </div>
+            <p class="muted small center" id="rec-hint">লাল বোতাম চেপে পড়া শুরু করুন, শেষ হলে থামান।</p>
+          </div>
+          <label class="file-pick">
+            <input type="file" id="rec-file" accept="audio/*">
+            <span class="ico" data-icon="file"></span><span>অথবা ফোন থেকে অডিও ফাইল বেছে নিন</span>
+          </label>
+          <button type="button" class="btn block" id="rec-borrow" hidden>বাংলা রেকর্ডিংটাই ব্যবহার করুন</button>
+          <p class="form-error" id="rec-error" hidden></p>
+        </div>
+
+        <div id="rec-step-review" hidden>
+          <div id="rec-player"></div>
+          <ul class="checks" id="rec-checks"></ul>
+          <div class="field" id="rec-transcript-field">
+            <label for="rec-transcript">আপনি ঠিক যা পড়েছেন</label>
+            <textarea id="rec-transcript" rows="3" spellcheck="false"></textarea>
+            <p class="muted small">একটু ভিন্নভাবে পড়ে থাকলে লেখাটাও হুবহু সেভাবে ঠিক করে দিন — এতে কণ্ঠ ভালো মেলে।</p>
+          </div>
+          <label class="check"><input type="checkbox" id="rec-consent"><span>আমি নিশ্চিত করছি, এটা আমার নিজের কণ্ঠ।</span></label>
+          <div class="row gap-sm">
+            <button type="button" class="btn" id="rec-redo"><span class="ico" data-icon="refresh"></span><span>আবার রেকর্ড</span></button>
+            <button type="button" class="btn primary grow" id="rec-save" disabled><span class="ico" data-icon="check"></span><span>সেভ করুন</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
