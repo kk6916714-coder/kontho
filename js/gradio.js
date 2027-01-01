@@ -69,6 +69,8 @@ export function classifyMessage(message, title) {
   const text = String((title || '') + ' ' + (message || ''));
   const retry = /try again in\s+([0-9:]+)/i.exec(text);
   const extra = { retryIn: retry ? retry[1] : '' };
+  if (/runs limit/i.test(text)) extra.kind = 'runs';
+  else if (/gpu quota|requested vs/i.test(text)) extra.kind = 'time';
   if (/zerogpu|gpu quota|runs limit|exceeded your|quota exceeded/i.test(text)) return new SpaceError('quota', message || title, extra);
   if (/no gpu was available|gpu is busy|queue is full|too many requests/i.test(text)) return new SpaceError('busy', message || title, extra);
   if (/gpu task aborted|aborted|timed? ?out|duration/i.test(text)) return new SpaceError('gpu', message || title, extra);

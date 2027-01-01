@@ -567,7 +567,7 @@ function showResult(clip, missingSounds, saved) {
 }
 
 const ERRORS = {
-  quota: ['আজকের ফ্রি সীমা শেষ', 'Hugging Face-এর ফ্রি GPU-র দৈনিক সীমা শেষ হয়ে গেছে। প্রথম ব্যবহারের ২৪ ঘণ্টা পরে সীমা নিজে থেকেই আবার পুরো ভরে যায় — তখন “আবার চেষ্টা করুন” চাপুন।'],
+  quota: ['আজকের ফ্রি সীমা শেষ', 'আপনার Hugging Face অ্যাকাউন্টের আজকের ফ্রি GPU সময় (দিনে প্রায় ৫ মিনিট) শেষ। প্রথম ব্যবহারের ২৪ ঘণ্টা পরে সীমা আবার পুরো ভরে যায় — তখন “আবার চেষ্টা করুন” চাপুন।'],
   sleeping: ['সার্ভার চালু হচ্ছে', 'ফ্রি সার্ভারটা এখন চালু হচ্ছে বা বন্ধ আছে। ২–৩ মিনিট পরে আবার চেষ্টা করুন।'],
   network: ['ইন্টারনেট সংযোগে সমস্যা', 'নেট চালু আছে কিনা দেখে আবার চেষ্টা করুন।'],
   timeout: ['অনেকক্ষণ উত্তর আসেনি', 'সার্ভার খুব ধীরে চলছে। একটু পরে আবার চেষ্টা করুন।'],
@@ -580,13 +580,20 @@ const ERRORS = {
   server: ['সার্ভারে সমস্যা হয়েছে', 'একটু পরে আবার চেষ্টা করুন।']
 };
 
+const QUOTA_NO_TOKEN = 'টোকেন ছাড়া চালালে Hugging Face আপনার ইন্টারনেট সংযোগ ধরে দিনে মাত্র প্রায় ২ মিনিট ফ্রি GPU দেয়। ' +
+  'মোবাইল ডেটায় একই সংযোগ অনেক মানুষ ভাগ করে ব্যবহার করে, তাই আপনি না চালালেও অন্যরা এই সীমা শেষ করে ফেলতে পারে। ' +
+  'সমাধান (দুটোই ফ্রি): সেটিংসে একটা ফ্রি Hugging Face টোকেন দিন — তখন সীমা শুধু আপনার, দিনে প্রায় ৫ মিনিট। ' +
+  'অথবা Wi-Fi চালু করে আবার চেষ্টা করুন।';
+
 function showError(e, job) {
   const code = (e && e.code && ERRORS[e.code]) ? e.code : 'server';
   const entry = ERRORS[code];
   let text = entry[1];
   if (code === 'quota') {
+    // Without a token Hugging Face counts the free quota per internet address, and on mobile data many
+    // people share one address: the limit can be used up before the owner made a single voice.
+    if (!token()) text = QUOTA_NO_TOKEN;
     if (e.extra && e.extra.retryIn) text += ' (প্রায় ' + toBnDigits(e.extra.retryIn) + ' পরে আবার চেষ্টা করা যাবে।)';
-    if (!token()) text += ' অপেক্ষা না করতে চাইলে সেটিংসে একটা ফ্রি Hugging Face টোকেন দিন — দৈনিক সীমা দ্বিগুণেরও বেশি হয়, টাকা লাগে না।';
   }
   if (code === 'server' && e && e.message && e.message !== 'server') text += ' (' + String(e.message).slice(0, 160) + ')';
   if (job) {

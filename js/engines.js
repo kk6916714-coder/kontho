@@ -38,7 +38,7 @@ export const LANGS = {
 // Characters per request. Bengali follows F5-TTS's own rule (reference + new speech
 // should stay under ~25 s); the Malay Space cuts text at 300 characters.
 export function maxChars(lang, voice) {
-  if (lang === 'ms') return 220;
+  if (lang === 'ms') return 280; // the Chatterbox Space cuts text at 300 characters; fewer requests save daily quota
   const refText = voice && voice.refText ? voice.refText.length : 110;
   const dur = voice && voice.duration ? voice.duration : 9;
   const perSecond = refText / Math.max(2, dur);
